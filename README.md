@@ -1,4 +1,219 @@
 
+# Zepto SKU-Level Demand Forecasting Model
+
+## Part A – Data Cleaning and Weekly Demand
+
+### A1. Data Quality Checks
+
+| Cleaning Rule | Rows/Records Affected | Check / Proof |
+|---|---:|---|
+| Remove exact duplicate rows | 50 | Row count reduced from 30,374 to 30,324. |
+| Normalize SKU IDs | 2,143 | Distinct SKU IDs reduced from 96 to 33. |
+| Convert selling price to INR | 24,188 | Formatted prices converted into numeric `price_inr` values. |
+| Blank units_sold above 1,000 | 12 | Exactly 12 invalid sales values were set to blank. |
+| Preserve existing missing units_sold | 242 | Existing blanks were kept unchanged; no missing values were filled with zero. |
+
+**Final cleaning results:**
+- Total rows: 30,324
+- Distinct SKUs: 33
+- Total blank `units_sold` values: 254
+- Cleaned file: `data/clean_daily_sales.csv`
+
+### Why are blank units_sold values retained?
+
+A blank `units_sold` value means the sales quantity is missing or was not recorded. It does not mean that zero units were sold.
+
+Filling missing values with zero would invent sales information and could reduce the accuracy of demand calculations. Therefore, missing values are retained as blank.
+
+### A2. Weekly Demand Table
+
+- SQL file: `sql/01_weekly_demand.sql`
+- Output file: `data/weekly_demand.csv`
+- Total rows: 4,332
+- Distinct SKUs: 33
+- The three newly launched SKUs have four weeks of data each.
+
+
+## Part B – Festive Uplift Forecast
+
+### B1. Forecast Method
+
+1. Baseline demand is the average of non-festive weekly sales from the previous 12 weeks.
+2. At least four valid non-festive weeks are required.
+3. Festive ratios are calculated as actual weekly demand divided by baseline demand.
+4. Category-level festive multipliers are calculated using historical festive ratios up to the forecast origin.
+5. Forecast demand equals baseline multiplied by the applicable festive multiplier. A multiplier of 1 is used when no historical multiplier exists.
+
+Forecast origin: Week 144 (5 October 2025).
+
+Forecast period: Weeks 145–148 (6 October–2 November 2025).
+
+### B2. Forecast Results
+
+| Week | Forecast Units | Forecast Value (INR) |
+|---:|---:|---:|
+| 145 | 17,603.73 | 6,908,891 |
+| 146 | 23,751.02 | 9,592,995 |
+| 147 – Diwali | 29,851.68 | 12,222,900 |
+| 148 | 16,500.80 | 6,245,979 |
+
+Total forecast rows: 120.
+
+Cold-start SKUs excluded from the main forecast: SKU031, SKU032, SKU033.
+
+Output: `outputs/forecast_next4w.csv`
+
+### B3. Top 3 SKUs by Category
+
+Ranked by total forecast INR value across weeks 145–148.
+
+| Category | SKU | Four-Week Value (INR) | Category Share (%) | Rank |
+|---|---|---:|---:|---:|
+| Beverages | SKU025 | 1,009,204.85 | 30.52 | 1 |
+| Beverages | SKU024 | 860,388.74 | 26.02 | 2 |
+| Beverages | SKU022 | 760,680.77 | 23.00 | 3 |
+| Diyas & Decor | SKU012 | 1,070,670.31 | 37.12 | 1 |
+| Diyas & Decor | SKU011 | 878,182.87 | 30.45 | 2 |
+| Diyas & Decor | SKU015 | 363,876.34 | 12.62 | 3 |
+| Dry Fruits | SKU006 | 1,938,768.07 | 24.49 | 1 |
+| Dry Fruits | SKU007 | 1,894,293.36 | 23.93 | 2 |
+| Dry Fruits | SKU008 | 1,609,152.36 | 20.33 | 3 |
+| Snacks | SKU016 | 1,119,986.19 | 36.65 | 1 |
+| Snacks | SKU020 | 591,581.14 | 19.36 | 2 |
+| Snacks | SKU018 | 475,725.03 | 15.57 | 3 |
+| Staples | SKU029 | 3,449,487.31 | 28.42 | 1 |
+| Staples | SKU026 | 2,982,037.91 | 24.57 | 2 |
+| Staples | SKU030 | 2,794,611.32 | 23.03 | 3 |
+| Sweets | SKU005 | 1,582,578.83 | 27.90 | 1 |
+| Sweets | SKU004 | 1,273,620.09 | 22.46 | 2 |
+| Sweets | SKU002 | 1,254,076.05 | 22.11 | 3 |
+
+SQL file: `sql/02_rank_forecast.sql`
+
+Output: `outputs/top3_skus_by_category.csv`
+
+### Key Observation
+
+Week 147 (Diwali) has the highest forecast demand and revenue. Staples SKU029 is the highest-value SKU among the category leaders.
+
+
+## Part C2 – Backtest Accuracy Analysis
+
+### Overall comparison
+
+| Forecast method | Mean APE |
+|---|---:|
+| Festive-uplift model | 8.81% |
+| No-uplift baseline | 16.22% |
+
+The festive-uplift model reduces mean APE by approximately 7.41 percentage points compared with the no-uplift baseline.
+
+### Festive vs non-festive accuracy
+
+| Week type | Model APE | No-uplift APE |
+|---|---:|---:|
+| Festive | 10.39% | 28.17% |
+| Non-festive | 7.69% | 7.69% |
+
+Festive multipliers improve forecasts during festive weeks. Both methods give identical results during non-festive weeks because the multiplier is 1.
+
+### Category-wise accuracy
+
+| Category | Model APE | No-uplift APE |
+|---|---:|---:|
+| Beverages | 7.93% | 11.05% |
+| Diyas & Decor | 10.07% | 20.11% |
+| Dry Fruits | 10.10% | 18.59% |
+| Snacks | 8.70% | 16.27% |
+| Staples | 8.17% | 9.21% |
+| Sweets | 7.92% | 22.10% |
+
+The festive-uplift model performs better in all six categories. The largest improvement is in Sweets, followed by Diyas & Decor and Dry Fruits.
+
+
+## Part C3 – Relative Error and Prediction Bounds
+
+### Relative Error Analysis
+
+Relative error was calculated using:
+
+`(actual_units - model_forecast_units) / model_forecast_units`
+
+| Metric | Result | Reference |
+|---|---:|---:|
+| Mean relative error (mu) | 1.92% | - |
+| Standard deviation (s) | 11.15% | - |
+| Within mu ± 1s | 66.94% | 68% |
+| Within mu ± 2s | 96.94% | 95% |
+| Actuals inside prediction band | 96.67% | 95% |
+
+### Interpretation
+
+The mean relative error of 1.92% indicates a small average
+under-forecasting tendency. The error distribution is close to
+the normal reference, with 66.94% within one standard deviation
+and 96.94% within two standard deviations.
+
+The prediction band captured 96.67% of actual demand in the
+backtest, slightly above the 95% reference. This suggests
+reasonable historical calibration, but does not guarantee
+future real-world coverage.
+
+### Forecast Output
+
+The final `outputs/forecast_next4w.csv` contains 120 SKU-week
+forecasts with two additional columns:
+
+- `lower_units`: lower prediction bound.
+- `upper_units`: upper prediction bound.
+
+The bounds use the pooled backtest mean relative error and
+standard deviation.
+
+## Part E3 – Cold-Start Forecasting
+
+### Cold-Start Identification
+
+The SQL query identified three SKUs with fewer than four valid non-festive observations during weeks 133–144.
+
+| SKU | Category | Observations |
+|---|---|---:|
+| SKU031 | Sweets | 2 |
+| SKU032 | Sweets | 2 |
+| SKU033 | Diyas & Decor | 2 |
+
+### Cold-Start Forecast
+
+Generated `outputs/forecast_cold_start.csv` containing 12 records (3 SKUs × 4 weeks).
+
+Each SKU uses its own non-festive baseline and the corresponding category-level festive multiplier from Part B.
+
+### Navratri Reality Check
+
+| SKU | Week 143 APE | Week 144 APE |
+|---|---:|---:|
+| SKU031 | 13.68% | 6.51% |
+| SKU032 | 21.56% | 20.27% |
+| SKU033 | 17.51% | 8.81% |
+
+Mean APE across six comparisons: **14.72%**.
+
+The category-level Navratri multipliers include observations from weeks 143 and 144 for the 30 established SKUs, as required by the project rules.
+
+### Baseline Uncertainty
+
+| SKU | Baseline | Lower Bound | Upper Bound |
+|---|---:|---:|---:|
+| SKU031 | 613.00 | 530.68 | 695.32 |
+| SKU032 | 505.50 | 388.88 | 622.12 |
+| SKU033 | 304.50 | 244.72 | 364.28 |
+
+The intervals use the required approximate 1.96 multiplier and sample standard deviation.
+
+### Trust Assessment
+
+These cold-start forecasts have lower confidence than forecasts for established SKUs because each baseline uses only two observations. The 1.96 multiplier produces optimistic intervals; with one degree of freedom, the 95% Student's t multiplier is 12.71, approximately 6.5 times wider. More historical observations are needed for reliable uncertainty estimates.
+
 ---
 
 # Model Card
