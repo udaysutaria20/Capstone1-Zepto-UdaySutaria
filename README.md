@@ -299,12 +299,85 @@ The relative-error mean was 0.0192 and standard deviation was 0.1115. 66.94% of 
 # Reproducing the Project
 
 ## Requirements
-
 - Python 3
 - pandas
 - numpy
+- SQLite
 
-Install dependencies:
+### Install Dependencies
 
 ```bash
 pip install pandas numpy
+```
+
+### Step 1: Generate Synthetic Data
+
+```bash
+python generate_data.py
+```
+
+### Step 2: Clean the Data
+
+```bash
+python clean_data.py
+```
+
+### Step 3: Generate Weekly Demand Using SQL
+
+```bash
+python run_sql.py sql/01_weekly_demand.sql
+```
+
+### Step 4: Generate Four-Week Forecast
+
+```bash
+python forecast.py
+```
+
+### Step 5: Rank Top SKUs by Category
+
+```bash
+python run_sql.py sql/02_rank_forecast.sql
+```
+
+### Step 6: Run Historical Backtesting
+
+```bash
+python backtest.py
+```
+
+### Step 7: Identify Cold-Start SKUs
+
+```bash
+python run_sql.py sql/03_cold_start.sql
+```
+
+### Step 8: Generate Cold-Start Forecast
+
+```bash
+python cold_start.py
+```
+
+### Step 9: Review AI-Assisted SQL Audit
+
+Run the draft and corrected SQL queries:
+
+```bash
+python run_sql.py sql/draft_ai.sql
+python run_sql.py sql/d2_corrected.sql
+```
+
+### Expected Outputs
+
+The project generates:
+
+- `data/clean_daily_sales.csv`
+- `data/weekly_demand.csv`
+- `outputs/forecast_next4w.csv`
+- `outputs/top3_skus_by_category.csv`
+- `outputs/backtest.csv`
+- `outputs/forecast_cold_start.csv`
+- `outputs/cold_start_baseline_intervals.csv`
+- `outputs/cold_start_navratri_check.csv`
+
+All data used in this project is synthetic.
