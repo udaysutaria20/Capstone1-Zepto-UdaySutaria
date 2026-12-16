@@ -1,6 +1,46 @@
 
 # Zepto SKU-Level Demand Forecasting Model
 
+## Project Overview
+
+This project develops a SKU-level demand-forecasting model for a synthetic Zepto dark-store cluster using Python, Pandas, NumPy and SQL.
+
+The objective is to forecast demand for the next four weeks, estimate festive demand uplift, evaluate forecast accuracy through historical backtesting, and provide inventory-planning insights.
+
+### Key Project Results
+
+| Metric | Result |
+|---|---:|
+| Raw sales records | 30,374 |
+| Clean sales records | 30,324 |
+| Unique SKUs | 33 |
+| Weekly demand records | 4,332 |
+| Core SKU forecasts | 120 |
+| Backtesting records | 360 |
+| Overall model MAPE | 8.81% |
+| No-uplift baseline MAPE | 16.22% |
+| Four-week forecast demand | 87,707.23 units |
+| Four-week forecast value | INR 34,970,763.31 |
+
+### Technologies Used
+
+- Python
+- Pandas and NumPy
+- SQL and SQLite
+- Git and GitHub
+
+### Project Workflow
+
+1. Data cleaning and quality validation.
+2. Weekly demand calculation using SQL.
+3. Festive uplift calculation and four-week forecasting.
+4. SQL-based SKU ranking.
+5. Historical backtesting and prediction-bound analysis.
+6. AI-generated SQL draft auditing and validation.
+7. Cold-start SKU forecasting.
+8. Business decision memo and model documentation.
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 ## Part A – Data Cleaning and Weekly Demand
 
 ### A1. Data Quality Checks
